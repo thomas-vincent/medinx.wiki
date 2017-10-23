@@ -1,0 +1,375 @@
+========================================
+Metadata file indexer and search engine
+========================================
+
+Tired of typing a lot of cd commands? Feeling like file organization is too rigid?
+
+Let's seek something more efficient!
+
+Wishes
+------
+
+Here are some files::
+  
+  /home/work/projects/ginzoo2000/doc/letter_iron_cie.doc
+  /home/work/projects/ginzoo2000/data/survey.xls
+  /home/work/meetings/weekly_2016_08_10.doc
+  /home/work/meetings/weekly_2016_08_17.doc
+  /home/work/meetings/weekly_2016_08_24.doc
+  /home/work/meetings/weekly_2016_08_31.doc
+  /home/work/events/letter_host.doc
+
+It would save time to directly change to a directory (assume unique)::
+
+  $ ~ > change_dir ginzoo2000
+  $ ~ > work > projects > ginzoo2000 >
+
+Let's attach some metadata to files::
+  
+  /home/work/projects/ginzoo2000/doc/letter_iron_cie.doc
+      -> author=me, doctype=letter, recipient=iron_cie, date=2017-01-01
+      
+  /home/work/projects/ginzoo2000/data/survey.xls
+      -> author=[com_team, me], datatype=poll, recipient=iron_cie, date=2016-04-02
+      
+  /home/work/meetings/weekly_2015_08_10.doc
+      -> author=secretary, doctype=minutes, date=2015-08-10
+      
+  /home/work/meetings/weekly_2016_08_17.doc
+      -> author=secretary, doctype=minutes, date=2016-08-17
+      
+  /home/work/meetings/weekly_2016_08_24.doc
+      -> author=secretary, doctype=minutes, date=2016-08-24
+      
+  /home/work/meetings/weekly_2017_08_31.doc
+      -> author=secretary, doctype=minutes, date=2017-08-31
+      
+  /home/work/events/letter_host.doc
+      -> author=me, doctype=letter, recipient=ruby_hotel, date=2016-06-15
+  
+List all letters I wrote::
+    
+   $ ~ > list_files author=me doctype=letter 
+   /home/work/projects/ginzoo2000/doc/letter_iron_cie.doc
+   /home/work/events/letter_host.doc
+
+List all meeting reports in 2016::
+  
+   $ ~ > list_files author=me doctype=minutes date>=2016 date<2017 
+   /home/work/meetings/weekly_2016_08_17.doc
+   /home/work/meetings/weekly_2016_08_24.doc
+   
+Rationale
+---------
+
+The classical organization via static hierarchy by means of nested folders is becoming less efficient. First because the amount of data files increases but also because the content information becomes more heterogeneous.
+Moreover, current file systems still lack a proper way of storing user-defined descriptors of files, ie metadata.
+
+Very powerful 3rd party solutions exist though, mostly relying on data-basing and often targeted for web applications. They add a layer on top of the data file system and the information is often enclosed in non human-readable containers. They thus require a piece of software to actually access, modify and query information. For desktop environments, this matter is partially addressed by so-called "intelligent" assistants like Cortana for MS Windows. They take care of parsing all the data files and trying to guess as much metadata as possible. They offer some basic keyword-based query engine which aims at being simple to formulate. The user simply types words about his query, akin to a Google search. Some accomplished and efficient tools in this vein are Recoll and Beagle.
+
+However, these systems do not let users actually **feed** metadata and have their own way of labeling things.
+A unique tools answering this need is tagspaces. However it stores meta information in the file name which presents the advantage of being almost portable (though there may be some confusion between lower and upper cases in some OS). The drawbacks are the file name length limitation and the fact that meta-information is unsorted. All tags are keywords and are not categorized.
+
+Objectives
+----------
+
+The proposed set of tools aims at a more efficient way of browsing files and intends to be:
+
+    * user-driven: the user provides most of meaningful metadata. Only limited automatic discovery is provided.
+      
+    * future-proof: relies on human-readable formats, stores metadata next to the data. No information is lost if tools are uninstalled.
+      
+    * as simple as possible: provides equivalent of cd and ls commands that can query metadata.
+
+
+Metadata definition
+-------------------
+
+Metadata basically comprise descriptors stored by the file system (FS): size, creation/modification/access date, credentials, filetype ... and depend on the OS. Among these, here are the FS metadata that are automatically gathered:
+   * file_type (either file or folder)
+   * file_modification_date 
+   * file_access_date
+   
+Additional metadata are considered here to be user-driven, ie it's the user who has the control over metadata definition. Some automatic discovery tools could be used, but they are not meant to be part of the core tools and would be seen as helpers for the user to fill large amount of metadata.
+The choice of not relying on automatic discovery tools is made to avoid deporting the mess induced by large amount of data into a mess in the quantity and diversity of metadata.
+
+Another way of seeing this is to consider defining metadata as equivalent to organizing files on the drive. Each user has his own conventions regarding folder  naming and where to put files. As the primary goal of using metadata is here to provide access to files by means of queries on descriptors, then just let the user define their own system of descriptors. This may be seen as a quite selfish, user-limited, view and could prevent easy sharing of metadata. But then it's more the responsibility of a group of user or a community to agree on a standard metadata specification. Software brings molds, users bring dough.
+
+In practice, metadata relate to files on the drive and are stored in side-car files in the `JSON format <https://www.w3schools.com/js/js_json_intro.asp>`_ (see `Metadata JSON file format`_). The name of each metadata file is the same as the associated file, with the extension ``.mdf``. For example::
+
+  /home/me/personal/CV/cv_long_en.doc
+  /home/me/personal/CV/cv_long_en.doc.mdf
+
+**IMPORTANT**: the naming consistency has to be maintained by the user (again they have control ... and responsibility). Future improvements may rely on file content hashing and change monitoring via inchron as Beagle was doing, or fswatch.
+
+.. use a simple CRC-32 algorithm, and only if the CRC values compare equal, rerun the hash with a SHA1 or something more robust
+
+Metadata JSON file format
+-------------------------
+
+Metadata are stored in JSON files (``.mdf`` extension) containing mappings between *unique* attributes and values. Values can either be of primary type (string, number, boolean, null) or an array of *homogeneous* primary-typed values::
+
+  {
+    "@attribute_with_one_value" : "value_string_1",
+    "@attribute_with_multiple_values" : ["value_string_22", "value_string_22"],
+    "@attribute_with_numerical_value": 45.6,
+    "@attribute_with_numerical_values": [4, 8, 15, 16, 23, 42] ,
+    "@attribute_with_boolean_value": false,
+    "@attribute_with_date": "#2015-06-04",
+  }
+
+Note that for a given attribute, associated values should also be unique. If not, duplicates are ignored anyway.
+  
+Except for dates, a string (attribute or value) must only contain the following characters:
+   * lower case alphanumerical: ``a`` to ``z`` and ``0`` to ``9``,
+   * underscore: ``_``,
+   * at: ``@``, as a special character to prefix an attribute name.
+     
+If a value starts with ``#`` then it is interpreted as a date (see `Date format`_) and the following extra characters are allowed:
+   * dash (date item separator): ``-``,
+   * semicolon (hour / min separator): ``:``,
+   * colon (second decimals): ``.``,
+   * plus sign (for time lag): ``+``, 
+   * upper case T (to separate date from hour):  ``T``,
+   * upper case Z (to indicate default time zone):  ``Z``.
+
+The empty string is not allowed for attributes or values.
+
+**Reserved attributes** used to store metadata from the file system are:
+    * ``@file_type`` (string): either 'file', 'folder' TODO: follow symlinks? (unix only)
+    * ``@file_modification_date`` (date): when the file content was last modified. 
+    * ``@file_access_date`` (date): time of most recent access
+  
+
+Date format
+***********
+
+Date format follows ISO 8601: [+-]YYYY-MM-DDThh:mm:sec[Z|+hh:mm] and more specifically the implementation provided by the python `iso8601 <https://pypi.python.org/pypi/iso8601>`_ module. Note that the space character is not allowed here, although the iso8601 module permits it to separate date from time.
+It is highly recommended to use fully qualified dates as much as possible (with full year and time zone).
+  
+Attribute type
+--------------
+
+The type of a given attribute is determined by the type of its associated values, which must be homogeneous. Note that this accounts for *all* values of a given attribute for all files that have this attribute. TODO
+
+..  File metadata example
+.. ----------------
+.. Here is a python-encoded set of file paths with their associated metadata
+    ['research/bibliography/movies/interstellar_wormhole_james.pdf', {'author': ['olivier_james', 'eugenie_von_tunzelmann', 'paul_franklin'], 'journal':'american_journal_of_physics', 'year':2015, 'keyword'=['physics', 'einstein_ring', 'relativity', 'cgi']}, 
+     'research/biblbiography/movies/goofiest_movies_of_all_times.pdf', {'author': ['george_abitbol', 'jean-philippe_herbien'], 'year': 2005},
+     'research/bibliography/music/goofiest_music_of_all_times.pdf', {},
+     'research/projects/big_one/bibliography/.pdf', {},
+     'administration/condo_NY/meetings/annual_assembly_2017_09_01.docx', {},
+     'administration/condo/meetings/annual_assembly_2016_08_27.docx', {},
+     'administration/condo/meetings/annual_assembly_2015_08_29.docx', {},
+     'administration/condo/contracts/gaz_2014.doc', {},
+     'administration/condo/contracts/phone_cie_2011.doc', {},
+     'administration/condo/contracts/the_cleaning_guys.doc', {},
+     'administration/condo/contracts/letter_phone_cie.doc', {'author':'me', 'date':2016_09_10_14h25'},
+     'administration/condo/bills/the_cleaning_guys.doc', {},
+     'administration/condo/bibliography/DIY_garage_digging.pdf', {},
+     'administration/condo/bibliography/DIY_gaz_infrastructure.pdf', {},
+     'administration/condo/bibliography/administrator_of_the_year.pdf', {},
+     'personal/visit_card.svg', {},
+     'personal/visit_card.pdf', {},
+     'personal/photo_id.png', {},
+     'personal/CV/cv_long_en.doc', {},
+     'personal/CV/cv_long_fr.doc', {},
+     'personal/jobs/applications/motivation_letter_big_cie.doc', {},
+    'personal/jobs/applications/motivation_letter_awesome_cie.doc', {},
+     ]
+
+
+Commands
+--------
+
+    * lsi: list files by querying metadata
+    * cdi: change directory by querying metadata
+
+Query format
+************
+
+Queries are logical conjunctions (logical AND) of predicates, separated by spaces.
+A predicate can be in two forms:
+
+1. ``<attribute_name><operator><value>``
+    Select items where ``attribute_name`` matches the given constraint. Examples: ``@author=mister_tea``, ``@date<2016``
+2. ``[<negation>]<value>``
+    Select all items where any attribute is equal to ``value``, or is not equal to ``value`` when the ``<negation>`` operator is given. ``value`` is always interpreted as a ``string`` here.
+
+  
+Attribute format
+~~~~~~~~~~~~~~~~
+
+An attribute is a string starting with ``@``.
+After ``@``, it must only contain the following characters:
+
+   * lower case alphanumerical: ``a`` to ``z`` and ``0`` to ``9``
+   * underscore: ``_``
+
+Examples of valid attribute names::
+  
+  @doctype, @composer, @author, @keyword, @project, @protocol, @reviewer, @creation_date
+
+Value format
+~~~~~~~~~~~~
+
+Except for dates, a value must only contain the following characters:
+   * lower case alphanumerical: ``a`` to ``z`` and ``0`` to ``9``
+   * underscore: ``_``
+     
+If a value starts with ``#`` then it is interpreted as a date (see `Date format`_) and the following extra characters are allowed:
+   * dash: ``-``
+   * semicolon: ``:``
+   * plus sign: ``+`` 
+   * upper case letters:  ``T``, ``Z``
+     
+Space character is not allowed to avoid ambiguity between predicate termination and word separation. Consider using underscores to replace spaces.
+
+The lower case constraint is also to avoid ambiguity between terms only differing by case. In general, metadata content is not meant to a have a fancy form, but only to robustly represent semantics. It is advised to reuse metadata values as much as possible and adopt singular everywhere (no plural).
+
+Examples of valid values::
+  
+  justin_time, kay_oss, jean-pierre_jeunot, 64.42, #2016-12-17T13h29, #2013-12, #2011
+
+Value types and casting
+~~~~~~~~~~~~~~~~~~~~~~~
+
+Values *must* be castable to the metadata type of the attribute involved in the predicate.
+Supported metadata types are:
+
+    * string
+    * number
+    * boolean (true|false)
+    * null (to specify that data does not have a given attribute)
+    * date (see `Date format`_)
+
+Note that values ``true``, ``false`` and ``null`` will be interpreted as string if the metadata attribute has a string type.
+
+
+Operators
+~~~~~~~~~
+
+The **negation character** ``!`` is unitary and relates to the value immediately following it. It cannot be used before attribute names.
+
+Examples of valid negations::
+
+  !felix_cited
+  !docx
+
+Examples of invalid usage of ``!``::
+
+  felix_cited!
+  felix_!cited
+  !@doctype
+  
+
+The **equality operator** ``=`` is binary and relates to the attribute name preceding it and the value following it.
+
+Examples of valid equalities::
+
+  @author=felix_cited
+  @author=!felix_cited
+  @doctype=letter
+
+Examples of invalid equalities::
+  
+  @author= felix_cited
+  @author = felix_cited
+  @author =felix_cited
+  letter=@doctype
+  =@author
+  @=author
+
+
+The **relational operators** ``<``, ``<=``, ``>``, ``>=`` are binary and relate to the attribute name preceding it and the value following it. The value is interpreted as numerical value or date (see `Date format`_) as determined by the attribute type.
+
+Examples of valid usage of relational operators::
+
+  @nb_pages<=50
+  @temperature_celsius<37.2
+  @creation_date>=2016-09-01 @creation_date<2016-07-01
+  @author_name<=c
+
+Examples of invalid usage of relational operators::
+
+  @nb_pages <= 50
+  @nb_pages<= 50
+  @nb_pages <=50
+  @nb_pages<=cinquante
+  2016-09-01<@creation_date
+  @author_name=<c
+  <@nb_pages
+  @nb_pages>
+  2016-09-01<@creation_date<2016-07-01
+  @creation_date=juin
+
+
+Querying date
+~~~~~~~~~~~~~
+
+Dates are interpreted by iso8601 and the user must be aware that dates that are not fully qualified are set to the 1st matching month / day / hour / minute / sec, eg. "2015" is interpreted as "2015-01-01T00:00:00" and "2015-07" as "2015-07-01T00:00:00". Hence the query ``@date>2015`` does not mean "any date strictly after the year 2015" (ie 2016, 2017...), but "any date strictly after January 1st 2015". The dates "2015-04-01" and "2015-01-01T00:00:01" will match this query.
+
+If one wants to actually get entries where date is strictly after 2015, one should use ``@date>=2016``. In general, it is often misleading to use strict comparisons for dates.
+
+cdi
+***
+
+Change directory by selecting a folder based on metadata query.
+
+usage: cdi [PREDICATE2 PREDICATE2 ...]
+
+If the set of given PREDICATE yields a unique directory than cd to it.
+If not, enter an interactive selector showing the 5 first available choices and help refining the query::
+
+    Given PREDICATE1 PREDICATE2 ...,
+    available folders are:
+        1) <folder_choice1>
+        2) <folder_choice2>
+        ...
+
+    Enter the index of the available folder to select it.
+    Use UP arrow to recall the query entered in command line.
+    
+    cdi>> 
+
+The user can enter an index of available folder. Then, the program exits to shell into the selected directory.
+Hitting UP arrow recalls the query entered in the command line.
+
+Autocompletion can be triggered with <TAB>.
+It starts by showing the list of 5 available folder choices for the current query.
+Then:  
+
+* If the current predicate is invalid, an error message is shown.
+* If the current predicate starts with "@", eg "@<abc>" then list all available meta-attributes starting with "abc".
+* If the current predicate does not start with "@", eg "<abc>", then list all available tags starting with "abc".
+* If completion is triggered after the operators = or !, eg @attr=abc then show the list of values starting with "abc" and associated with attribute "attr".
+* If completion is triggered after , <, >, <>
+
+    
+Implementation
+--------------
+
+Top-level implementation, to be used in commands ``cdi`` and ``lsi``
+
+.. code:: python 
+
+   import medinx
+   # Parse .mdf files in a given directory and its subdirectories  
+   # Extract metadata from mdf and add some file stats:
+   #     file_type, file_modification_date
+   metadata = medinx.parse_metadata(folder='./')
+   # Start a selection
+   selection = meta_data.query('author=me')
+   # Ask for completions of an attribute name
+   attribute_completions = selection.complete_attributes('doc')
+   # Ask for completions of an attribute's value
+   value_completions = selection.complete_values('let', attribute='@doctype')
+   # Refine selection
+   selection.query('@doctype=letter')
+   # Finally gather files in the selection
+   selected_files = selection.get_files()
+   # Start another selection, for folders
+   selection = metadata.query('@file_type=folder')
+   selection.query('ginzoo2000')
+   selected_folders = selection.get_files()
