@@ -47,13 +47,13 @@ Let's attach some metadata to files::
   /home/work/events/letter_host.doc
       -> author=me, doctype=letter, recipient=ruby_hotel, date=2016-06-15
   
-List all letters I wrote::
+I wish to list all letters I wrote::
     
    $ ~ > list_files author=me doctype=letter 
    /home/work/projects/ginzoo2000/doc/letter_iron_cie.doc
    /home/work/events/letter_host.doc
 
-List all meeting reports in 2016::
+and list all meeting reports in 2016::
   
    $ ~ > list_files author=me doctype=minutes date>=2016 date<2017 
    /home/work/meetings/weekly_2016_08_17.doc
@@ -65,7 +65,7 @@ Rationale
 The classical organization via static hierarchy by means of nested folders is becoming less efficient. First because the amount of data files increases but also because the content information becomes more heterogeneous.
 Moreover, current file systems still lack a proper way of storing user-defined descriptors of files, ie metadata.
 
-Very powerful 3rd party solutions exist though, mostly relying on data-basing and often targeted for web applications. They add a layer on top of the data file system and the information is often enclosed in non human-readable containers. They thus require a piece of software to actually access, modify and query information. For desktop environments, this matter is partially addressed by so-called "intelligent" assistants like Cortana for MS Windows. They take care of parsing all the data files and trying to guess as much metadata as possible. They offer some basic keyword-based query engine which aims at being simple to formulate. The user simply types words about his query, akin to a Google search. Some accomplished and efficient tools in this vein are Recoll and Beagle.
+Very powerful third party solutions exist though, mostly relying on data-basing and often targeted for web applications. They add a layer on top of the data file system and the information is often enclosed in non human-readable containers. They thus require a piece of software to actually access, modify and query information. For desktop environments, this matter is partially addressed by so-called "intelligent" assistants like Cortana for MS Windows. They take care of parsing all the data files and trying to guess as much metadata as possible. They offer some basic keyword-based query engine which aims at being simple to formulate. The user simply types words about his query, akin to a Google search. Some accomplished and efficient tools in this vein are Recoll and Beagle.
 
 However, these systems do not let users actually **feed** metadata and have their own way of labeling things.
 A unique tools answering this need is tagspaces. However it stores meta information in the file name which presents the advantage of being almost portable (though there may be some confusion between lower and upper cases in some OS). The drawbacks are the file name length limitation and the fact that meta-information is unsorted. All tags are keywords and are not categorized.
@@ -85,10 +85,10 @@ The proposed set of tools aims at a more efficient way of browsing files and int
 Metadata definition
 -------------------
 
-Metadata basically comprise descriptors stored by the file system (FS): size, creation/modification/access date, credentials, filetype ... and depend on the OS. Among these, here are the FS metadata that are automatically gathered:
+Metadata basically include descriptors stored by the file system (FS): size, creation/modification/access times, credentials, filetype ... and depend on the OS. Among these, here are the FS metadata that are automatically gathered:
+
    * file_type (either file or folder)
    * file_modification_date 
-   * file_access_date
    
 Additional metadata are considered here to be user-driven, ie it's the user who has the control over metadata definition. Some automatic discovery tools could be used, but they are not meant to be part of the core tools and would be seen as helpers for the user to fill large amount of metadata.
 The choice of not relying on automatic discovery tools is made to avoid deporting the mess induced by large amount of data into a mess in the quantity and diversity of metadata.
