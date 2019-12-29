@@ -28,7 +28,7 @@ Let's attach some metadata to files::
       -> author=me, doctype=letter, recipient=iron_cie, date=2017-01-01
       
   /home/work/projects/ginzoo2000/data/survey.xls
-      -> author=[com_team, me], datatype=poll, recipient=iron_cie, date=2016-04-02
+      -> author=[com_team, me], doctype='spreadsheet', datatype=poll, recipient=iron_cie, date=2016-04-02
       
   /home/work/meetings/weekly_2015_08_10.doc
       -> author=secretary, doctype=minutes, date=2015-08-10
@@ -41,10 +41,13 @@ Let's attach some metadata to files::
       
   /home/work/meetings/weekly_2017_08_31.doc
       -> author=secretary, doctype=minutes, date=2017-08-31
-      
+
+  /home/work/meetings/weekly_2017_08_31_group.jpg
+      -> date=2017-08-31
+
   /home/work/events/letter_host.doc
       -> author=me, doctype=letter, recipient=ruby_hotel, date=2016-06-15
-  
+ 
 I wish to list all letters I wrote::
     
    $ ~ > list_files author=me doctype=letter 
@@ -56,6 +59,27 @@ and list all meeting reports in 2016::
    $ ~ > list_files author=me doctype=minutes date>=2016 date<2017 
    /home/work/meetings/weekly_2016_08_17.doc
    /home/work/meetings/weekly_2016_08_24.doc
+
+Ultimately I wish to browse files using metadata, independently of the underlying folder organization::
+
+   $ ~ > tree_view author doctype
+   ├── com_team
+   |   ├── spreadsheet
+   │   │   ├── survey.xls
+   ├── me
+   |   ├── letter
+   |   |   ├── letter_host.doc
+   |   |   ├── letter_iron_cie.doc
+   │   ├── spreadsheet
+   │   │   ├── survey.xls
+   ├── secretary
+   |   ├── minutes
+   │   │   ├── weekly_2016_08_10.doc
+   │   │   ├── weekly_2016_08_17.doc
+   │   │   ├── weekly_2016_08_24.doc
+   │   │   ├── weekly_2016_08_31.doc
+   ├── unsorted
+   |   ├── /home/work/meetings/weekly_2017_08_31_group.jpg
    
 Rationale
 ---------
@@ -66,7 +90,7 @@ Moreover, current file systems still lack a proper way of storing user-defined d
 Very powerful third party solutions exist though, mostly relying on data-basing and often targeted for web applications. They add a layer on top of the data file system and the information is often enclosed in non human-readable containers (database). They thus require a piece of software to actually access, modify and query information. For desktop environments, this matter is partially addressed by so-called "intelligent" assistants like Cortana for MS Windows. They take care of parsing all the data files and trying to guess as much metadata as possible. They offer some basic keyword-based query engine which aims at being simple to formulate. The user simply types words about his query, akin to a Google search. Some accomplished and efficient tools in this vein are Recoll and Beagle.
 
 However, these systems do not let users actually **feed** metadata and have their own way of labeling things.
-A unique tools answering this need is tagspaces. However it stores meta information in the file name which presents the advantage of being almost portable (though there may be some confusion between lower and upper cases in some OS). The drawbacks are the file name length limitation and the fact that meta-information is unsorted: All tags are keywords and are not categorized.
+A unique tool answering this need is `tagspaces <https://github.com/tagspaces/tagspaces/>`_, which provides a comprehensive user interface but no console tools though. An important lack is that metadata is unsorted. For example, there is no semantics difference between a tag indicating a project and a tag indicating a rating.     
 
 Aim
 ---
@@ -75,9 +99,11 @@ The proposed set of tools aims at a more efficient way of browsing files and int
 
     * user-driven: the user provides most of meaningful metadata. Only limited automatic discovery is provided.
       
-    * future-proof: relies on human-readable formats, stores metadata next to the data. No information is lost if tools are uninstalled.
+    * future-proof: rely on human-readable formats, store metadata next to the data. No information is lost if tools are uninstalled.
       
-    * as simple as possible: provides equivalent of cd and ls commands that can query metadata.
+    * as simple as possible: provide equivalent of cd and ls commands that can query metadata.
+
+    * more flexible: enable metada-based file browsing. The user can create as many transversal views as needed with no data duplication. Each view covers specific metadata organized in a custom order.   
 
 
 Metadata definition
@@ -99,14 +125,71 @@ In practice, metadata relate to files or folders on the drive and are stored in 
   /home/me/personal/CV/cv_long_en.doc.mdf
   /home/me/personal/CV.mdf
 
-**IMPORTANT**: the naming consistency has to be maintained by the user (again they have control ... and responsibility). Future improvements may rely on file content hashing and change monitoring via inchron as Beagle was doing, or fswatch.
+**IMPORTANT**: the naming consistency has to be maintained by the user (they have control ... and responsibility). Future improvements may rely on file content hashing and change monitoring via inchron as Beagle was doing, or fswatch.
 
 .. use a simple CRC-32 algorithm, and only if the CRC values compare equal, rerun the hash with a SHA1 or something more robust
+
+Metadata are defined by a set of attribute/value pairs. For example:
+
+    * project="ginzoo200"
+    * author=["me", "myself", "irene"]
+    * date="#2016-05-24"
+
+Attribute format
+~~~~~~~~~~~~~~~~
+
+An attribute must only contain the following characters:
+
+   * lower case alphanumerical: ``a`` to ``z`` and ``0`` to ``9``
+   * underscore: ``_``
+
+Examples of valid attribute names::
+  
+  doctype, composer, author, keyword, project, protocol, reviewer, creation_date
+
+Attribute type
+~~~~~~~~~~~~~~
+
+The type of a given attribute is determined by the common type of its associated values. This applies to *all* values of a given attribute for *all* files that have this attribute. If values have heterogeneous types, the user is warned and all values are converted to string.
+ 
+Value format
+~~~~~~~~~~~~
+
+Except for dates, a value must only contain the following characters:
+   * lower case alphanumerical: ``a`` to ``z`` and ``0`` to ``9``
+   * underscore: ``_``
+     
+If a value starts with ``#`` then it is interpreted as a date (see `Date format`_) and the following extra characters are allowed:
+   * dash: ``-``
+   * semicolon: ``:``
+   * plus sign: ``+`` 
+   * upper case letters:  ``T``, ``Z``
+     
+The space character is not allowed to avoid ambiguity between predicate termination and word separation. Consider using underscores to replace spaces.
+
+The lower case constraint is also to avoid ambiguity between terms only differing by case. In general, metadata content is not meant to a have a fancy form, but only to robustly represent semantics. It is advised to reuse metadata values as much as possible and adopt singular everywhere (no plural).
+
+Examples of valid values::
+  
+  justin_time, kay_oss, jean-pierre_jeunot, 64.42, #2016-12-17T13h29, #2013-12, #2011
+
+Value types and casting
+~~~~~~~~~~~~~~~~~~~~~~~
+
+Values *must* be castable to the metadata type of the attribute involved in the predicate.
+Supported metadata types are:
+
+    * string
+    * number
+    * boolean (true|false)
+    * date (see `Date format`_)
+
+The type of an attribute is resolved the first time it is encountered. For other occurrences, values are casted to this type.  
 
 Metadata JSON file format
 -------------------------
 
-Metadata are stored in JSON files (``.mdf`` extension) containing mappings between *unique* attributes and values. Values can either be of primary type (string, number, boolean, null) or an array of *homogeneous* primary-typed values::
+Metadata are stored in JSON files (``.mdf`` extension) containing mappings between *unique* attributes (or categories) and values. Values can either be of primary type (string, number, boolean, null) or an array of *homogeneous* primary-typed values::
 
   {
     "attribute_with_one_value" : "value_string_1",
@@ -139,16 +222,11 @@ The empty string is not allowed for attributes or values.
     * ``file_access_date`` (date): time of most recent access
   
 Date format
-***********
+~~~~~~~~~~~
 
 The date format is ISO 8601: [+-]YYYY-MM-DDThh:mm:sec[Z|+hh:mm] and more specifically the implementation provided by the python `iso8601 <https://pypi.python.org/pypi/iso8601>`_ module. Note that the space character is not allowed here, although the iso8601 module permits it to separate date from time.
 It is highly recommended to use fully qualified dates as much as possible (with full year and time zone).
   
-Attribute type
---------------
-
-The type of a given attribute is determined by the type of its associated values, which must be homogeneous. This applies to *all* values of a given attribute for all files that have this attribute.
-
 ..  File metadata example
 .. ----------------
 .. Here is a python-encoded set of file paths with their associated metadata
@@ -184,7 +262,7 @@ Commands
     * cdi: change directory by querying metadata
 
 Query format
-************
+~~~~~~~~~~~~
 
 Queries are logical conjunctions (logical AND) of predicates, separated by spaces.
 A predicate can be in two forms:
@@ -195,54 +273,9 @@ A predicate can be in two forms:
     Select all items where any attribute is equal to ``value``, or is not equal to ``value`` when the ``<negation>`` operator is given. ``value`` is always interpreted as a ``string`` here.
 
   
-Attribute format
-~~~~~~~~~~~~~~~~
-
-An attribute must only contain the following characters:
-
-   * lower case alphanumerical: ``a`` to ``z`` and ``0`` to ``9``
-   * underscore: ``_``
-
-Examples of valid attribute names::
-  
-  doctype, composer, author, keyword, project, protocol, reviewer, creation_date
-
-Value format
-~~~~~~~~~~~~
-
-Except for dates, a value must only contain the following characters:
-   * lower case alphanumerical: ``a`` to ``z`` and ``0`` to ``9``
-   * underscore: ``_``
-     
-If a value starts with ``#`` then it is interpreted as a date (see `Date format`_) and the following extra characters are allowed:
-   * dash: ``-``
-   * semicolon: ``:``
-   * plus sign: ``+`` 
-   * upper case letters:  ``T``, ``Z``
-     
-The space character is not allowed to avoid ambiguity between predicate termination and word separation. Consider using underscores to replace spaces.
-
-The lower case constraint is also to avoid ambiguity between terms only differing by case. In general, metadata content is not meant to a have a fancy form, but only to robustly represent semantics. It is advised to reuse metadata values as much as possible and adopt singular everywhere (no plural).
-
-Examples of valid values::
-  
-  justin_time, kay_oss, jean-pierre_jeunot, 64.42, #2016-12-17T13h29, #2013-12, #2011
-
-Value types and casting
-~~~~~~~~~~~~~~~~~~~~~~~
-
-Values *must* be castable to the metadata type of the attribute involved in the predicate.
-Supported metadata types are:
-
-    * string
-    * number
-    * boolean (true|false)
-    * date (see `Date format`_)
-
-The type of an attribute is resolved the first time it is encountered. For other occurrences, values are casted to this type.  
 
 Operators
-~~~~~~~~~
+*********
 
 The **negation character** ``!`` is unitary and relates to the value immediately following it. It cannot be used before attribute names.
 
@@ -296,14 +329,14 @@ Examples of invalid usage of relational operators::
 
 
 Querying date
-~~~~~~~~~~~~~
+*************
 
 Dates follows iso8601. Important: dates that are not fully qualified are set to the 1st matching month / day / hour / minute / sec. For example, "#2015" is interpreted as "#2015-01-01T00:00:00" and "#2015-07" as "#2015-07-01T00:00:00". Hence the query ``date>#2015`` does not mean "any date strictly after the year 2015" (ie 2016, 2017...), but "any date strictly after January 1st 2015". The dates "#2015-04-01" and "#2015-01-01T00:00:01" will match this query.
 
 If one wants to actually get entries where date is strictly after 2015, one should use ``date>=#2016``. In general, it is often misleading to use strict comparisons for dates.
 
 cdi
-***
+~~~
 
 Change directory by selecting a folder based on metadata query.
 
