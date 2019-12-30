@@ -7,22 +7,22 @@ File organization can be more flexible and file browsing less tedious.
 Requirements
 ------------
 
-Here are some files::
+.. Here are some files::
   
-  /home/work/projects/ginzoo2000/doc/letter_iron_cie.doc
-  /home/work/projects/ginzoo2000/data/survey.xls
-  /home/work/meetings/weekly_2016_08_10.doc
-  /home/work/meetings/weekly_2016_08_17.doc
-  /home/work/meetings/weekly_2016_08_24.doc
-  /home/work/meetings/weekly_2016_08_31.doc
-  /home/work/events/letter_host.doc
+    /home/work/projects/ginzoo2000/doc/letter_iron_cie.doc
+    /home/work/projects/ginzoo2000/data/survey.xls
+    /home/work/meetings/weekly_2016_08_10.doc
+    /home/work/meetings/weekly_2016_08_17.doc
+    /home/work/meetings/weekly_2016_08_24.doc
+    /home/work/meetings/weekly_2016_08_31.doc
+    /home/work/events/letter_host.doc
 
-It would save time to directly change to a directory (assume unique)::
+.. It would save time to directly change to a directory (assume unique)::
 
-  $ ~ > change_dir ginzoo2000
-  $ ~ > work > projects > ginzoo2000 >
+    $ ~ > change_dir ginzoo2000
+    $ ~ > work > projects > ginzoo2000 >
 
-Let's attach some metadata to files::
+Here are some files with associated user-defined metadata::
   
   /home/work/projects/ginzoo2000/doc/letter_iron_cie.doc
       -> author=me, doctype=letter, recipient=iron_cie, date=2017-01-01
@@ -138,7 +138,7 @@ Metadata are defined by a set of attribute/value pairs. For example:
 Attribute format
 ~~~~~~~~~~~~~~~~
 
-An attribute complies with the `python identifier format <https://docs.python.org/3/reference/lexical_analysis.html#identifiers>`_. Valid characters are the uppercase and lowercase letters ``A`` through ``Z``, the underscore ``_`` and, except for the first character, the digits ``0`` through ``9``.
+An attribute follows the `python identifier format <https://docs.python.org/3/reference/lexical_analysis.html#identifiers>`_. Valid characters are the uppercase and lowercase letters ``A`` through ``Z``, the underscore ``_`` and, except for the first character, the digits ``0`` through ``9``.
 
 Examples of valid attribute names::
   
@@ -147,20 +147,24 @@ Examples of valid attribute names::
 Attribute type
 ~~~~~~~~~~~~~~
 
-The type of an attribute is determined by the common type of its associated values. This applies to *all* values of a given attribute for *all* files that have this attribute. If associated values have heterogeneous types, the user is warned and all values are converted to string.
+The type of an attribute is determined by the common type of its associated values. It is resolved the first time it an attribute is encountered. For other occurrences, values must be consistent with this type, else an error is produced. This applies to *all* values of a given attribute for *all* files that have this attribute.
  
 Value format
 ~~~~~~~~~~~~
 
 A value must only contain the following characters:
-   * alphanumerical characters: ``A`` to ``Z``, ``a`` to ``z`` and ``0`` to ``9``
-   * special characters: ``_``, ``-``, ``+``, ``:``, ``.`` and ``@``
-     
-If a value starts with ``#`` then it is interpreted as a date (see `Date format`_).
-     
-Some characters (like space, ``&``, ``>``, etc.) are not allowed to avoid ambiguity with query operator and shell processing. Consider using underscores to replace spaces.
+   * Alphanumerical characters: ``A`` to ``Z``, ``a`` to ``z`` and ``0`` to ``9``
+   * The hashtag ``#`` can only be used as first character, to indicate a date (see `Date format`_) 
+   * Other allowed characters: ``_``, ``-``, ``+``, ``:``, ``.`` and ``@``
+          
+Other characters (like space, ``&``, ``>``, etc.) are not allowed to avoid ambiguity with query operators and shell processing. Consider using underscores to replace spaces.
 
-The lower case constraint is also to avoid ambiguity between terms only differing by case. In general, metadata content is not meant to a have a fancy form, but only to robustly represent semantics. It is advised to reuse metadata values as much as possible and adopt singular everywhere (no plural).
+In general, metadata content is not meant to a have a fancy form, but only to robustly represent semantics. It is advised to reuse metadata values as much as possible.
+
+Formatting advice:
+ - adopt singular everywhere (no plural).
+ - use upper case only when necessary
+ - minimize the number of words
 
 Examples of valid values::
   
@@ -169,23 +173,20 @@ Examples of valid values::
 Value types and casting
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-Values *must* be castable to the metadata type of the attribute involved in the predicate.
-Supported metadata types are:
+Supported metadata types for values are:
 
     * string
     * number
     * boolean (true|false)
-    * date (see `Date format`_)
+    * date (see `Date format`_)  
 
-The type of an attribute is resolved the first time it is encountered. For other occurrences, values are casted to this type.  
+All values for a given attribute must have the same type, across all files and folders. Else an error is produced.
 
 Date format
 ~~~~~~~~~~~
 
-The date format is ISO 8601: [+-]YYYY-MM-DDThh:mm:sec[Z|+hh:mm] and more specifically the implementation provided by the python `iso8601 <https://pypi.python.org/pypi/iso8601>`_ module. Note that the space character is not allowed here, although the iso8601 module permits it to separate date from time.
-It is highly recommended to use fully qualified dates as much as possible (with full year and time zone).
-
-
+The date format is ISO 8601: [+-]YYYY-MM-DDThh:mm:sec[Z|+hh:mm]. The implementation provided by the python `iso8601 <https://pypi.python.org/pypi/iso8601>`_ module is used, although the space character is not allowed as a separator between date and time (T is used instead).
+It is highly recommended to use fully qualified dates as much as possible (with at least year/month/day). If not,  the 1st month / day / hour / minute / sec is used. Example: ``2019-02`` is interpreted as ``2019-02-01T00:00:00`` 
 
 Metadata JSON file format
 -------------------------
@@ -193,19 +194,17 @@ Metadata JSON file format
 Metadata are stored in JSON files (``.mdf`` extension) containing mappings between *unique* attributes (or categories) and values. Values can either be of primary type (string, number, boolean, null) or an array of *homogeneous* primary-typed values::
 
   {
-    "attribute_with_one_value" : "value_string_1",
-    "attribute_with_multiple_values" : ["value_string_2", "value_string_3"],
+    "attribute_with_one_string_value" : "value_string_1",
+    "attribute_with_multiple_string_values" : ["value_string_2", "value_string_3"],
     "attribute_with_numerical_value": 45.6,
-    "attribute_with_numerical_values": [4, 8, 15, 16, 23, 42] ,
+    "attribute_with_numerical_values": [4, 8, 15, 16, 23, 42],
     "attribute_with_boolean_value": false,
     "attribute_with_date": "#2015-06-04",
   }
 
 Note that for a given attribute and a given file or folder, associated values should also be unique. If not, duplicates are ignored anyway.
   
-If a value starts with ``#`` then it is interpreted as a date (see `Date format`_) 
-
-The empty string is not ignored for attributes and values.
+The empty string is ignored for attributes and values (the user is warned).
 
 **Reserved attributes** used to store metadata from the file system are:
     * ``file_type`` (string): either 'file', 'folder' TODO: how to handle symlinks? (unix only)
@@ -243,8 +242,9 @@ The empty string is not ignored for attributes and values.
 Commands
 --------
 
-    * lsi: list files by querying metadata
-    * cdi: change directory by querying metadata
+    * lsx: list files by querying metadata
+    * cdx: change directory by querying metadata
+    * treex: show a tree view based on given metadata attributes
 
 Query format
 ~~~~~~~~~~~~
@@ -253,14 +253,14 @@ Queries are logical conjunctions (logical AND) of predicates, separated by space
 A predicate can be in two forms:
 
 1. ``<attribute_name><operator><value>``
-    Select items where ``attribute_name`` matches the given constraint. Examples: ``author=mister_tea``, ``date<2016``
+    Select items where ``attribute_name`` matches the given constraint. Examples: ``author=mister_tea``, ``date<2016``. <value> must be convertible to the given attribute type.
 2. ``[<negation>]<value>``
-    Select all items where any attribute is equal to ``value``, or is not equal to ``value`` when the ``<negation>`` operator is given. ``value`` is always interpreted as a ``string`` here.
+    Select all items where any attribute with string type is equal to ``value``, or is not equal to ``value`` when the ``<negation>`` operator is given. Note that ``value`` is always interpreted as a ``string`` here.
 
 Operators
 *********
 
-The **negation character** ``!`` is unitary and relates to the value immediately following it. It cannot be used before attribute names.
+The **negation character** ``!`` is unary and relates to the value immediately following it. It cannot be used before attribute names.
 
 Examples of valid negations::
 
@@ -318,43 +318,28 @@ Dates follows iso8601. Important: dates that are not fully qualified are set to 
 
 If one wants to actually get entries where date is strictly after 2015, one should use ``date>=#2016``. In general, it is often misleading to use strict comparisons for dates.
 
-cdi
+cdx
 ~~~
 
 Change directory by selecting a folder based on metadata query.
 
-usage: cdi [PREDICATE2 PREDICATE2 ...]
+usage: cdx PREDICATE1 [PREDICATE2 ...]
 
-If the set of given PREDICATE yields a unique directory than cd to it.
-If not, enter an interactive selector showing the 5 first available choices and help refining the query::
+If the set of given predicates yields a unique directory than cd to it.
+Else, available choices are simply displayed.
 
-    Given PREDICATE1 PREDICATE2 ...,
-    available folders are:
-        1) <folder_choice1>
-        2) <folder_choice2>
-        ...
+treex
+~~~~
 
-    Enter the index of the available folder to select it.
-    Use UP arrow to recall the query entered in command line.
-    
-    cdi>> 
+Show a tree view of files and folders according the given attributes.
 
-The user can enter the index of available folder. Then, the program exits to shell into the selected directory.
-Hitting UP arrow recalls the query entered in the command line.
+usage: treex [ATTRIBUTE1 ATTRIBUTE2 ...] [--show_unsorted]
 
-.. Autocompletion can be triggered with <TAB>.
-  It starts by showing the list of 5 available folder choices for the current query.
-  Then:  
-  * If completion is triggered before an operator, the completion shows all .
-  * If the current predicate is invalid, an error message is shown.
-  * If completion is triggered after the operators = or !, eg @attr=abc then show the list of values starting with "abc" and associated with attribute "attr".
-  * If completion is triggered after , <, >, <>
+Files or folders actually having the given attributes will be displayed. Each layer of the tree corresponds to a given attribute. If the option --show_unsorted is given, then all other files and folders that don't have one of the given attributes will be displayed in an "unsorted" section at the end.
 
     
 Implementation
 --------------
-
-Top-level implementation, to be used in commands ``cdi`` and ``lsi``
 
 .. code:: python 
 
@@ -365,15 +350,14 @@ Top-level implementation, to be used in commands ``cdi`` and ``lsi``
 
    # Start a selection
    selection = metadata.filter('author=me')
-   # Ask for completions of an attribute name
-   attribute_completions = selection.complete_attributes('doc')
-   # Ask for completions of an attribute's value
-   value_completions = selection.complete_values('let', attribute='@doctype')
+
    # Refine selection
-   selection.query('doctype=letter')
+   selection.filter('doctype=letter')
    # Finally gather files in the selection
    selected_files = selection.get_files()
    # Start another selection, for folders
-   selection = metadata.query('file_type=folder')
-   selection.query('ginzoo2000')
+   selection = metadata.filter('file_type=folder')
+
+   # Filter by value (any attribute)
+   selection.filter('ginzoo2000')
    selected_folders = selection.get_files()
