@@ -1,11 +1,6 @@
 ========================================
 Metadata file indexer and search engine
-========================================# Start a selection
-selection = metadata.filter('author=me')
-# Refine selection
-selection.filter('doc_type=letter')
-# Finally gather files in the selection
-selected_files = selection.get_files()
+========================================
 
 File organization can be more flexible and file browsing less tedious.
 
@@ -260,7 +255,7 @@ Queries are logical conjunctions (logical AND) of predicates, separated by space
 A predicate can be in two forms:
 
 1. ``<attribute_name><operator><value>``
-    Select items where ``attribute_name`` matches the given constraint for *any* of its associated value. Examples: ``author=mister_tea``, ``date<2016``. <value> must be convertible to the type of the given attribute.
+    Select items where ``attribute_name`` matches the given constraint for *any* of its associated value. Examples: ``author=mister_tea``, ``date<2016``. ``value`` must be convertible to the type of the given attribute.
 2. ``[<negation>]<value>``
     Select all items where any attribute with string type is equal to ``value``, or is not equal to ``value`` when the ``<negation>`` operator is given. Note that ``value`` is always interpreted as a ``string`` here.
 
