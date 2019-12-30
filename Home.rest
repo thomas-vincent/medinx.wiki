@@ -1,6 +1,11 @@
 ========================================
 Metadata file indexer and search engine
-========================================
+========================================# Start a selection
+selection = metadata.filter('author=me')
+# Refine selection
+selection.filter('doc_type=letter')
+# Finally gather files in the selection
+selected_files = selection.get_files()
 
 File organization can be more flexible and file browsing less tedious.
 
@@ -25,44 +30,44 @@ Requirements
 Here are some files with associated user-defined metadata::
   
   /home/work/projects/ginzoo2000/doc/letter_iron_cie.doc
-      -> author=me, doctype=letter, recipient=iron_cie, date=2017-01-01
+      -> author=me, doc_type=letter, recipient=iron_cie, date=2017-01-01
       
   /home/work/projects/ginzoo2000/data/survey.xls
-      -> author=[com_team, me], doctype='spreadsheet', datatype=poll, recipient=iron_cie, date=2016-04-02
+      -> author=[com_team, me], doc_type='spreadsheet', datatype=poll, recipient=iron_cie, date=2016-04-02
       
   /home/work/meetings/weekly_2015_08_10.doc
-      -> author=secretary, doctype=minutes, date=2015-08-10
+      -> author=secretary, doc_type=minutes, date=2015-08-10
       
   /home/work/meetings/weekly_2016_08_17.doc
-      -> author=secretary, doctype=minutes, date=2016-08-17
+      -> author=secretary, doc_type=minutes, date=2016-08-17
       
   /home/work/meetings/weekly_2016_08_24.doc
-      -> author=secretary, doctype=minutes, date=2016-08-24
+      -> author=secretary, doc_type=minutes, date=2016-08-24
       
   /home/work/meetings/weekly_2017_08_31.doc
-      -> author=secretary, doctype=minutes, date=2017-08-31
+      -> author=secretary, doc_type=minutes, date=2017-08-31
 
   /home/work/meetings/weekly_2017_08_31_group.jpg
       -> date=2017-08-31
 
   /home/work/events/letter_host.doc
-      -> author=me, doctype=letter, recipient=ruby_hotel, date=2016-06-15
+      -> author=me, doc_type=letter, recipient=ruby_hotel, date=2016-06-15
  
 I wish to list all letters I wrote::
     
-   $ ~ > list_files author=me doctype=letter 
+   $ ~ > list_files author=me doc_type=letter 
    /home/work/projects/ginzoo2000/doc/letter_iron_cie.doc
    /home/work/events/letter_host.doc
 
 and list all meeting reports in 2016::
   
-   $ ~ > list_files author=me doctype=minutes date>=2016 date<2017 
+   $ ~ > list_files author=me doc_type=minutes date>=2016 date<2017 
    /home/work/meetings/weekly_2016_08_17.doc
    /home/work/meetings/weekly_2016_08_24.doc
 
 Ultimately I wish to browse files using metadata, independently of the underlying folder organization::
 
-   $ ~ > tree_view author doctype
+   $ ~ > tree_view author doc_type
    ├── com_team
    |   ├── spreadsheet
    │   │   ├── survey.xls
@@ -142,7 +147,7 @@ An attribute follows the `python identifier format <https://docs.python.org/3/re
 
 Examples of valid attribute names::
   
-  doctype, composer, author, keyword, project, protocol, reviewer, creation_date, guideline101,
+  doc_type, composer, author, keyword, project, protocol, reviewer, creation_date, guideline101,
 
 Attribute type
 ~~~~~~~~~~~~~~
@@ -281,7 +286,7 @@ Examples of valid equalities::
 
   author=felix_cited
   author=!felix_cited
-  doctype=letter
+  doc_type=letter
 
 Examples of invalid equalities::
   
@@ -347,17 +352,26 @@ Implementation
    import medinx
 
    # Parse .mdf files in a given directory and its subdirectories  
-   metadata = medinx.parse('./')
+   full_index = medinx.parse('.')
 
    # Start a selection
-   selection = metadata.filter('author=me')
+   selection = full_index.filter('author=me')
    # Refine selection
-   selection.filter('doctype=letter')
+   selection.filter('doc_type=letter')
    # Finally gather files in the selection
    selected_files = selection.get_files()
 
    # Start another selection, for folders
-   selection = metadata.filter('file_type=folder')
+   selection = full_index.filter('file_type=folder')
    # Filter by value (any attribute)
    selection.filter('ginzoo2000')
    selected_folders = selection.get_files()
+
+   # Build a tree view
+   view = full_index.tree_view(['author', 'doc_type'])
+   for author_name, author_view in view.iteritems():
+       print('author: %s' % author_name)
+       for doc_type, doc_fns in author_view.iteritems():
+           print('    * doc type:' % doc_type)
+           for doc_fn in doc_fns:
+               print('        - %s' % doc_fn)
