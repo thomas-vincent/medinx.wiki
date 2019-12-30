@@ -84,7 +84,7 @@ Ultimately I wish to browse files using metadata, independently of the underlyin
 Rationale
 ---------
 
-The classical organization via static hierarchy by means of nested folders is becoming less efficient. First because the amount of data files increases but also because the content information becomes more heterogeneous.
+The classical organization via static nested folders is becoming less efficient. First because the amount of data files increases but also because the content information becomes more heterogeneous.
 Moreover, current file systems still lack a proper way of storing user-defined descriptors of files, ie metadata.
 
 Very powerful third party solutions exist though, mostly relying on data-basing and often targeted for web applications. They add a layer on top of the data file system and the information is often enclosed in non human-readable containers (database). They thus require a piece of software to actually access, modify and query information. For desktop environments, this matter is partially addressed by so-called "intelligent" assistants like Cortana for MS Windows. They take care of parsing all the data files and trying to guess as much metadata as possible. They offer some basic keyword-based query engine which aims at being simple to formulate. The user simply types words about his query, akin to a Google search. Some accomplished and efficient tools in this vein are Recoll and Beagle.
@@ -147,7 +147,7 @@ Examples of valid attribute names::
 Attribute type
 ~~~~~~~~~~~~~~
 
-The type of an attribute is determined by the common type of its associated values. It is resolved the first time it an attribute is encountered. For other occurrences, values must be consistent with this type, else an error is produced. This applies to *all* values of a given attribute for *all* files that have this attribute.
+An attribute is associated with one or several values. The type of an attribute is determined by the common type of its associated values. It is resolved the first time an attribute is encountered. For other occurrences, values must be consistent with this type, else an error is produced. This applies to *all* values of a given attribute for *all* files or folders that have this attribute.
  
 Value format
 ~~~~~~~~~~~~
@@ -202,6 +202,8 @@ Metadata are stored in JSON files (``.mdf`` extension) containing mappings betwe
     "attribute_with_date": "#2015-06-04",
   }
 
+Specifying single values is only a convenience to avoid writing brackets. An attribute is always internally associated with an array of values (of length 1 if only one value is given). 
+
 Note that for a given attribute and a given file or folder, associated values should also be unique. If not, duplicates are ignored anyway.
   
 The empty string is ignored for attributes and values (the user is warned).
@@ -210,7 +212,7 @@ The empty string is ignored for attributes and values (the user is warned).
     * ``file_type`` (string): either 'file', 'folder' TODO: how to handle symlinks? (unix only)
     * ``file_modification_date`` (date): when the file content was last modified. 
     * ``file_access_date`` (date): time of most recent access.
-  
+
 ..  File metadata example
 .. ----------------
 .. Here is a python-encoded set of file paths with their associated metadata
@@ -253,7 +255,7 @@ Queries are logical conjunctions (logical AND) of predicates, separated by space
 A predicate can be in two forms:
 
 1. ``<attribute_name><operator><value>``
-    Select items where ``attribute_name`` matches the given constraint. Examples: ``author=mister_tea``, ``date<2016``. <value> must be convertible to the given attribute type.
+    Select items where ``attribute_name`` matches the given constraint for *any* of its associated value. Examples: ``author=mister_tea``, ``date<2016``. <value> must be convertible to the type of the given attribute.
 2. ``[<negation>]<value>``
     Select all items where any attribute with string type is equal to ``value``, or is not equal to ``value`` when the ``<negation>`` operator is given. Note that ``value`` is always interpreted as a ``string`` here.
 
@@ -310,9 +312,8 @@ Examples of invalid usage of relational operators::
   2016-09-01<creation_date<2016-07-01
   creation_date=juin
 
-
-Querying date
-*************
+Querying dates
+**************
 
 Dates follows iso8601. Important: dates that are not fully qualified are set to the 1st matching month / day / hour / minute / sec. For example, "#2015" is interpreted as "#2015-01-01T00:00:00" and "#2015-07" as "#2015-07-01T00:00:00". Hence the query ``date>#2015`` does not mean "any date strictly after the year 2015" (ie 2016, 2017...), but "any date strictly after January 1st 2015". The dates "#2015-04-01" and "#2015-01-01T00:00:01" will match this query.
 
@@ -329,11 +330,11 @@ If the set of given predicates yields a unique directory than cd to it.
 Else, available choices are simply displayed.
 
 treex
-~~~~
+~~~~~
 
 Show a tree view of files and folders according the given attributes.
 
-usage: treex [ATTRIBUTE1 ATTRIBUTE2 ...] [--show_unsorted]
+usage: treex ATTRIBUTE1 [ATTRIBUTE2 ...] [--show_unsorted]
 
 Files or folders actually having the given attributes will be displayed. Each layer of the tree corresponds to a given attribute. If the option --show_unsorted is given, then all other files and folders that don't have one of the given attributes will be displayed in an "unsorted" section at the end.
 
@@ -346,18 +347,17 @@ Implementation
    import medinx
 
    # Parse .mdf files in a given directory and its subdirectories  
-   metadata = medinx.parse(folder='./')
+   metadata = medinx.parse('./')
 
    # Start a selection
    selection = metadata.filter('author=me')
-
    # Refine selection
    selection.filter('doctype=letter')
    # Finally gather files in the selection
    selected_files = selection.get_files()
+
    # Start another selection, for folders
    selection = metadata.filter('file_type=folder')
-
    # Filter by value (any attribute)
    selection.filter('ginzoo2000')
    selected_folders = selection.get_files()
