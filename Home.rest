@@ -237,7 +237,7 @@ The empty string is ignored for attributes and values (the user is warned).
      'personal/CV/cv_long_en.doc', {},
      'personal/CV/cv_long_fr.doc', {},
      'personal/jobs/applications/motivation_letter_big_cie.doc', {},
-    'personal/jobs/applications/motivation_letter_awesome_cie.doc', {},
+     'personal/jobs/applications/motivation_letter_awesome_cie.doc', {},
      ]
 
 
