@@ -138,7 +138,7 @@ Metadata are defined by a set of attribute/value pairs. For example:
 Attribute format
 ~~~~~~~~~~~~~~~~
 
-An attribute complies with the `python identifier format<https://docs.python.org/3/reference/lexical_analysis.html#identifiers>`_. Valid characters are the uppercase and lowercase letters `A` through `Z`, the underscore `_` and, except for the first character, the digits `0` through `9`.
+An attribute complies with the `python identifier format <https://docs.python.org/3/reference/lexical_analysis.html#identifiers>`_. Valid characters are the uppercase and lowercase letters ``A`` through ``Z``, the underscore ``_`` and, except for the first character, the digits ``0`` through ``9``.
 
 Examples of valid attribute names::
   
@@ -147,22 +147,18 @@ Examples of valid attribute names::
 Attribute type
 ~~~~~~~~~~~~~~
 
-The type of a given attribute is determined by the common type of its associated values. This applies to *all* values of a given attribute for *all* files that have this attribute. If values have heterogeneous types, the user is warned and all values are converted to string.
+The type of an attribute is determined by the common type of its associated values. This applies to *all* values of a given attribute for *all* files that have this attribute. If associated values have heterogeneous types, the user is warned and all values are converted to string.
  
 Value format
 ~~~~~~~~~~~~
 
-Except for dates, a value must only contain the following characters:
-   * lower case alphanumerical: ``a`` to ``z`` and ``0`` to ``9``
-   * underscore: ``_``
+A value must only contain the following characters:
+   * alphanumerical characters: ``A`` to ``Z``, ``a`` to ``z`` and ``0`` to ``9``
+   * special characters: ``_``, ``-``, ``+``, ``:``, ``.`` and ``@``
      
-If a value starts with ``#`` then it is interpreted as a date (see `Date format`_) and the following extra characters are allowed:
-   * dash: ``-``
-   * semicolon: ``:``
-   * plus sign: ``+`` 
-   * upper case letters:  ``T``, ``Z``
+If a value starts with ``#`` then it is interpreted as a date (see `Date format`_).
      
-The space character is not allowed to avoid ambiguity between predicate termination and word separation. Consider using underscores to replace spaces.
+Some characters (like space, ``&``, ``>``, etc.) are not allowed to avoid ambiguity with query operator and shell processing. Consider using underscores to replace spaces.
 
 The lower case constraint is also to avoid ambiguity between terms only differing by case. In general, metadata content is not meant to a have a fancy form, but only to robustly represent semantics. It is advised to reuse metadata values as much as possible and adopt singular everywhere (no plural).
 
@@ -183,6 +179,14 @@ Supported metadata types are:
 
 The type of an attribute is resolved the first time it is encountered. For other occurrences, values are casted to this type.  
 
+Date format
+~~~~~~~~~~~
+
+The date format is ISO 8601: [+-]YYYY-MM-DDThh:mm:sec[Z|+hh:mm] and more specifically the implementation provided by the python `iso8601 <https://pypi.python.org/pypi/iso8601>`_ module. Note that the space character is not allowed here, although the iso8601 module permits it to separate date from time.
+It is highly recommended to use fully qualified dates as much as possible (with full year and time zone).
+
+
+
 Metadata JSON file format
 -------------------------
 
@@ -199,30 +203,14 @@ Metadata are stored in JSON files (``.mdf`` extension) containing mappings betwe
 
 Note that for a given attribute and a given file or folder, associated values should also be unique. If not, duplicates are ignored anyway.
   
-Except for dates, a string (attribute or value) must only contain the following characters:
-   * lower case alphanumerical: ``a`` to ``z`` and ``0`` to ``9``,
-   * underscore: ``_``,
-     
-If a value starts with ``#`` then it is interpreted as a date (see `Date format`_) and the following extra characters are allowed:
-   * dash (date item separator): ``-``,
-   * semicolon (hour / min separator): ``:``,
-   * colon (second decimals): ``.``,
-   * plus sign (for time lag): ``+``, 
-   * upper case T (to separate date from hour):  ``T``,
-   * upper case Z (to indicate default time zone):  ``Z``.
+If a value starts with ``#`` then it is interpreted as a date (see `Date format`_) 
 
-The empty string is not allowed for attributes or values.
+The empty string is not ignored for attributes and values.
 
 **Reserved attributes** used to store metadata from the file system are:
     * ``file_type`` (string): either 'file', 'folder' TODO: how to handle symlinks? (unix only)
     * ``file_modification_date`` (date): when the file content was last modified. 
-    * ``file_access_date`` (date): time of most recent access
-  
-Date format
-~~~~~~~~~~~
-
-The date format is ISO 8601: [+-]YYYY-MM-DDThh:mm:sec[Z|+hh:mm] and more specifically the implementation provided by the python `iso8601 <https://pypi.python.org/pypi/iso8601>`_ module. Note that the space character is not allowed here, although the iso8601 module permits it to separate date from time.
-It is highly recommended to use fully qualified dates as much as possible (with full year and time zone).
+    * ``file_access_date`` (date): time of most recent access.
   
 ..  File metadata example
 .. ----------------
@@ -265,11 +253,9 @@ Queries are logical conjunctions (logical AND) of predicates, separated by space
 A predicate can be in two forms:
 
 1. ``<attribute_name><operator><value>``
-    Select items where ``attribute_name`` matches the given constraint. Examples: ``@author=mister_tea``, ``@date<2016``
+    Select items where ``attribute_name`` matches the given constraint. Examples: ``author=mister_tea``, ``date<2016``
 2. ``[<negation>]<value>``
     Select all items where any attribute is equal to ``value``, or is not equal to ``value`` when the ``<negation>`` operator is given. ``value`` is always interpreted as a ``string`` here.
-
-  
 
 Operators
 *********
