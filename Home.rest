@@ -138,14 +138,11 @@ Metadata are defined by a set of attribute/value pairs. For example:
 Attribute format
 ~~~~~~~~~~~~~~~~
 
-An attribute must only contain the following characters:
-
-   * lower case alphanumerical: ``a`` to ``z`` and ``0`` to ``9``
-   * underscore: ``_``
+An attribute complies with the `python identifier format<https://docs.python.org/3/reference/lexical_analysis.html#identifiers>`_. Valid characters are the uppercase and lowercase letters `A` through `Z`, the underscore `_` and, except for the first character, the digits `0` through `9`.
 
 Examples of valid attribute names::
   
-  doctype, composer, author, keyword, project, protocol, reviewer, creation_date
+  doctype, composer, author, keyword, project, protocol, reviewer, creation_date, guideline101,
 
 Attribute type
 ~~~~~~~~~~~~~~
