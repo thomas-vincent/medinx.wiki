@@ -354,7 +354,7 @@ Implementation
    import medinx
 
    # Parse .mdf files in a given directory and its subdirectories  
-   full_index = medinx.parse('.')
+   full_index = medinx.parse_folder('.')
 
    # Start a selection
    selection = full_index.filter('author=me')
