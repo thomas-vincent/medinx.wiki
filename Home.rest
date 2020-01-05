@@ -147,7 +147,7 @@ Examples of valid attribute names::
 Attribute type
 ~~~~~~~~~~~~~~
 
-An attribute is associated with one or several values. The type of an attribute is determined by the common type of its associated values. It is resolved the first time an attribute is encountered. For other occurrences, values must be consistent with this type, else an error is produced. This applies to *all* values of a given attribute for *all* files or folders that have this attribute.
+An attribute is associated with an array of values. The type of an attribute is determined by the common type of its associated values. It is resolved the first time an attribute is encountered. For other occurrences, values must be consistent with this type, else an error is produced. This applies to *all* values of a given attribute for *all* files or folders that have this attribute.
  
 Value format
 ~~~~~~~~~~~~
@@ -191,18 +191,17 @@ It is highly recommended to use fully qualified dates as much as possible (with 
 Metadata JSON file format
 -------------------------
 
-Metadata are stored in JSON files (``.mdf`` extension) containing mappings between *unique* attributes (or categories) and values. Values can either be of primary type (string, number, boolean, null) or an array of *homogeneous* primary-typed values::
+Metadata are stored in JSON files (``.mdf`` extension) containing mappings between *unique* attributes (or categories) and values. Values are in an array of *homogeneous* type (string, number, boolean)::
 
   {
-    "attribute_with_one_string_value" : "value_string_1",
+    "attribute_with_one_string_value" : ["value_string_1"],
     "attribute_with_multiple_string_values" : ["value_string_2", "value_string_3"],
-    "attribute_with_numerical_value": 45.6,
+    "attribute_with_one_numerical_value": [45.6],
     "attribute_with_numerical_values": [4, 8, 15, 16, 23, 42],
-    "attribute_with_boolean_value": false,
-    "attribute_with_date": "#2015-06-04",
+    "attribute_with_boolean_value": [false],
+    "attribute_with_string_date": ["#2015-06-04"],
   }
 
-Specifying single values is only a convenience to avoid writing brackets. An attribute is always internally associated with an array of values (of length 1 if only one value is given). 
 
 Note that for a given attribute and a given file or folder, associated values should also be unique. If not, duplicates are ignored anyway.
   
@@ -254,15 +253,17 @@ Query format
 Queries are logical conjunctions (logical AND) of predicates, separated by spaces.
 A predicate can be in two forms:
 
-1. ``<attribute_name><operator><value>``
-    Select items where ``attribute_name`` matches the given constraint for *any* of its associated value. Examples: ``author=mister_tea``, ``date<2016``. ``value`` must be convertible to the type of the given attribute.
-2. ``[<negation>]<value>``
-    Select all items where any attribute with string type is equal to ``value``, or is not equal to ``value`` when the ``<negation>`` operator is given. Note that ``value`` is always interpreted as a ``string`` here.
+1. ``<attribute_name><operator><qvalue>``
+    Select items where ``attribute_name`` matches the given constraint for *any* of its associated value. Examples: ``author=mister_tea``, ``date<2016``. ``qvalue`` must be convertible to the type of the given attribute.
+2. ``[<negation>]<qvalue>``
+    Without negation: select all items where any value of any attribute with string type is equal to ``qvalue``.
+    With negation: select all items where all values of any attribute with string type are not equal to ``qvalue``.
+    Note that ``qvalue`` is always interpreted as a ``string`` here. Indexed values are converted to string before comparing to ``qvalue``.
 
 Operators
 *********
 
-The **negation character** ``!`` is unary and relates to the value immediately following it. It cannot be used before attribute names.
+The **negation character** ``!`` used immediately before a string is  unary and relates to the value immediately following it. It cannot be used before attribute names.
 
 Examples of valid negations::
 
@@ -273,14 +274,13 @@ Examples of invalid usage of ``!``::
 
   felix_cited!
   felix_!cited
-  !@doctype
   
 The **equality operator** ``=`` is binary and relates to the attribute name preceding it (left operand) and the value following it (right operand).
 
 Examples of valid equalities::
 
   author=felix_cited
-  author=!felix_cited
+  author=felix_cited
   doc_type=letter
 
 Examples of invalid equalities::
@@ -289,6 +289,13 @@ Examples of invalid equalities::
   author = felix_cited
   author =felix_cited
   =author
+
+The **non-equality operator** ``!=`` is binary and relates to the attribute name preceding it (left operand) and the value following it (right operand).
+
+Examples of valid non-equalities::
+
+  author!=felix_cited
+  reviewed!=True
 
 The **relational operators** ``<``, ``<=``, ``>``, ``>=`` are binary and relate to the attribute name preceding it and the value following it.
 
